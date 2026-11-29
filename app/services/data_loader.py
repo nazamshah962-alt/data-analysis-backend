@@ -89,14 +89,22 @@ def load_file_to_dataframe(file_path: str, file_format: str, sheet_name: Optiona
     """Safely loads file into Pandas dataframe with automatic delimiter and encoding fallback."""
     file_format = file_format.lower().strip('.')
     
-    if file_format == 'csv' or file_format == 'txt':
-        try:
-            # Try utf-8 with comma
-            df = pd.read_csv(file_path, sep=None, engine='python', encoding='utf-8')
-        except UnicodeDecodeError:
-            df = pd.read_csv(file_path, sep=None, engine='python', encoding='latin1')
-        except Exception:
-            df = pd.read_csv(file_path, encoding='utf-8')
+    if file_format in ('csv', 'txt'):
+        last_err = None
+        for enc in ('utf-8-sig', 'utf-8', 'cp1252', 'latin1'):
+            if file_format == 'csv':
+                try:
+                    df = pd.read_csv(file_path, encoding=enc)
+                    if len(df.columns) > 1 or not df.empty:
+                        return df
+                except Exception as e:
+                    last_err = e
+            try:
+                df = pd.read_csv(file_path, sep=None, engine='python', encoding=enc)
+                return df
+            except Exception as e:
+                last_err = e
+        raise ValueError(f"Could not parse {file_format.upper()} file: {last_err}")
     elif file_format in ('xlsx', 'xls'):
         if sheet_name:
             df = pd.read_excel(file_path, sheet_name=sheet_name)
