@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: datasense-ai-backend
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.0
+      - key: HOST
+        value: 0.0.0.0
+      - key: DEBUG
+        value: "False"
+      - key: MAX_UPLOAD_SIZE_MB
+        value: "50"
+      - key: MAX_PREVIEW_ROWS
+        value: "100"
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: GEMINI_API_KEY
+        sync: false   # Set this in Render dashboard manually
+      - key: FRONTEND_URL
+        sync: false   # Set to your Netlify URL after deployment
+    disk:
+      name: datasense-storage
+      mountPath: /app/storage
+      sizeGB: 1
