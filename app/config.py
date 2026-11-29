@@ -2,15 +2,14 @@ import os
 from pathlib import Path
 from pydantic import BaseModel
 
-# On Render, persistent disk is mounted at /app/storage
-# Locally, storage lives inside the backend folder
-IS_RENDER = os.getenv("RENDER", "") != ""
-
+# Use /app/storage if a Render persistent disk is mounted and writable;
+# otherwise fall back to local storage inside the project directory (works on Render Free tier).
 BASE_DIR = Path(__file__).resolve().parent.parent
+RENDER_DISK = Path("/app/storage")
 
-if IS_RENDER:
-    STORAGE_DIR = Path("/app/storage")
-    DATA_DIR = Path("/app/storage/data")
+if os.getenv("RENDER", "") != "" and RENDER_DISK.exists() and os.access(RENDER_DISK, os.W_OK):
+    STORAGE_DIR = RENDER_DISK
+    DATA_DIR = RENDER_DISK / "data"
 else:
     STORAGE_DIR = BASE_DIR / "storage"
     DATA_DIR = BASE_DIR / "data"
