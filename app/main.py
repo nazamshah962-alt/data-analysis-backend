@@ -31,14 +31,22 @@ app = FastAPI(
 )
 
 # CORS — allow Netlify frontend + local dev
-allowed_origins = ["http://localhost:3000", "http://localhost:5173"]
-frontend_url = os.getenv("FRONTEND_URL", "")
+allowed_origins = [
+    "https://datanaza.netlify.app",
+    "http://localhost:3000",
+    "http://localhost:5173",
+]
+frontend_url = os.getenv("FRONTEND_URL", "").strip()
 if frontend_url and frontend_url != "*":
-    allowed_origins.append(frontend_url.rstrip("/"))
+    for origin in frontend_url.split(","):
+        cleaned = origin.strip().rstrip("/")
+        if cleaned and cleaned not in allowed_origins:
+            allowed_origins.append(cleaned)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"] if not frontend_url or frontend_url == "*" else allowed_origins,
+    allow_origins=allowed_origins,
+    allow_origin_regex=r"https://.*\.netlify\.app",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
